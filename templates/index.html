@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bulk Image Converter</title>
+  <style>
+    /* --- Simple modern CSS (responsive) --- */
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#6ee7b7;
+      --muted:#98a2b3;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+      --maxw:980px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#071025 0%, #0a1530 100%);
+      color:#e6eef6;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+    }
+    .container{
+      width:100%;
+      max-width:var(--maxw);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:18px;
+      padding:22px;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      margin-bottom:14px;
+    }
+    .logo{
+      height:56px;
+      width:56px;
+      background:linear-gradient(135deg,var(--accent), #60a5fa);
+      border-radius:12px;
+      display:grid;
+      place-items:center;
+      font-weight:700;
+      color:#021226;
+      font-size:20px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    form{
+      margin-top:16px;
+      display:grid;
+      gap:12px;
+    }
+    .controls{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    select, .btn{
+      padding:10px 14px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.04);
+      background:var(--glass);
+      color:inherit;
+      font-size:14px;
+      outline:none;
+    }
+    .file-area{
+      border: 2px dashed rgba(255,255,255,0.04);
+      border-radius:12px;
+      padding:18px;
+      display:flex;
+      gap:16px;
+      align-items:center;
+      justify-content:space-between;
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+    }
+    .file-area .left{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .upload-input{
+      display:none;
+    }
+    .upload-label{
+      padding:10px 14px;
+      border-radius:10px;
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.04);
+      cursor:pointer;
+    }
+    .thumbs{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .thumb{
+      width:70px;
+      height:70px;
+      border-radius:8px;
+      overflow:hidden;
+      background:#081223;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .submit-row{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:flex-end;
+      margin-top:6px;
+    }
+    .btn{
+      cursor:pointer;
+      border:none;
+      background:linear-gradient(90deg,var(--accent),#60a5fa);
+      color:#021226;
+      font-weight:600;
+      box-shadow: 0 8px 24px rgba(102,178,153,0.12);
+    }
+    .btn.secondary{
+      background:transparent;
+      color:var(--muted);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    footer{margin-top:10px;color:var(--muted);font-size:13px;text-align:center}
+    @media (max-width:640px){
+      .file-area{flex-direction:column;align-items:flex-start}
+      .submit-row{justify-content:stretch;flex-direction:column-reverse;gap:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div class="logo">IC</div>
+      <div>
+        <h1>Bulk Image Converter</h1>
+        <p class="lead">Upload unlimited images, pick a format and download converted images (single file or ZIP).</p>
+      </div>
+    </header>
+
+    <form id="uploadForm" action="/convert" method="post" enctype="multipart/form-data">
+      <div class="controls">
+        <label for="target_format">Output format</label>
+        <select id="target_format" name="target_format" required>
+          <!-- Options inserted server-side but duplicate here for JS fallback -->
+          <option>JPG</option>
+          <option>PNG</option>
+          <option>GIF</option>
+          <option>BMP</option>
+          <option>WEBP</option>
+          <option>TIFF</option>
+        </select>
+
+        <label class="upload-label" for="fileInput">Choose images</label>
+        <input id="fileInput" class="upload-input" type="file" name="files" multiple accept="image/*">
+
+        <div style="flex:1"></div>
+
+        <button type="submit" class="btn">Convert & Download</button>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="file-area" id="fileArea">
+        <div class="left">
+          <div style="min-width:160px">
+            <strong id="count">No files selected</strong>
+            <div style="color:var(--muted);font-size:13px">You can drag & drop files to the window too</div>
+          </div>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+        <div>
+          <button type="button" id="clearBtn" class="btn secondary">Clear</button>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button type="button" id="addMore" class="btn secondary">Add more files</button>
+        <button type="submit" class="btn">Convert & Download</button>
+      </div>
+    </form>
+
+    <footer>Supports JPG, PNG, GIF, BMP, WEBP & TIFF. Converted images will keep transparency when output supports it.</footer>
+  </div>
+
+<script>
+  // JS: preview, drag-drop, form submission (default form submit will trigger file download)
+  const fileInput = document.getElementById('fileInput');
+  const thumbs = document.getElementById('thumbs');
+  const countLabel = document.getElementById('count');
+  const clearBtn = document.getElementById('clearBtn');
+  const addMore = document.getElementById('addMore');
+  const form = document.getElementById('uploadForm');
+  const fileArea = document.getElementById('fileArea');
+
+  // We'll maintain a DataTransfer to keep multiple additions
+  const dt = new DataTransfer();
+
+  function updateUI() {
+    thumbs.innerHTML = '';
+    const files = dt.files;
+    if (files.length === 0) {
+      countLabel.textContent = 'No files selected';
+    } else {
+      countLabel.textContent = files.length + ' file' + (files.length>1?'s':'') + ' selected';
+      Array.from(files).slice(0, 20).forEach(f => {
+        const div = document.createElement('div');
+        div.className = 'thumb';
+        const img = document.createElement('img');
+        img.alt = f.name;
+        const url = URL.createObjectURL(f);
+        img.onload = () => URL.revokeObjectURL(url);
+        img.src = url;
+        div.appendChild(img);
+        thumbs.appendChild(div);
+      });
+    }
+    // reflect to hidden input
+    fileInput.files = dt.files;
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    for (const f of e.target.files) {
+      dt.items.add(f);
+    }
+    updateUI();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    dt.items.clear();
+    updateUI();
+  });
+
+  addMore.addEventListener('click', () => fileInput.click());
+  document.querySelector('.upload-label').addEventListener('click', () => fileInput.click());
+
+  // Drag & drop on the fileArea
+  ['dragenter','dragover','dragleave','drop'].forEach(evt => {
+    fileArea.addEventListener(evt, e => e.preventDefault());
+  });
+  fileArea.addEventListener('drop', (e) => {
+    const dtFiles = e.dataTransfer.files || [];
+    for (const f of dtFiles) {
+      if (f.type && f.type.startsWith('image/')) dt.items.add(f);
+    }
+    updateUI();
+  });
+
+  // Optional: client-side check before submit
+  form.addEventListener('submit', (e) => {
+    if (dt.files.length === 0) {
+      e.preventDefault();
+      alert('Please select at least one image to convert.');
+    } else {
+      // let the form submit normally (browser will download the returned file)
+      // But we must ensure fileInput.files contains dt.files (done in updateUI)
+    }
+  });
+
+  // Initialize
+  updateUI();
+</script>
+</body>
+</html>
